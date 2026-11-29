@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -49,11 +50,13 @@ import (
 
 // App is one running Fettle instance: storage, services, jobs and the HTTP server.
 type App struct {
-	Cfg      *Config
-	DB       *Database
-	Objects  objects.Store
-	HTTP     *http.Client
-	Log      *slog.Logger
+	Cfg     *Config
+	DB      *Database
+	Objects objects.Store
+	HTTP    *http.Client
+	Log     *slog.Logger
+	// Logs keeps the last log records for fettle_get logs.
+	Logs     *LogRing
 	Metrics  *Metrics
 	Hub      *chats.Hub
 	Audit    *audit.Log
@@ -103,6 +106,9 @@ type App struct {
 
 	// selfDoctor keeps the doctor result for fettle_status and issue drafts.
 	selfDoctor doctorCache
+	// selfAPI is the API without the sign-in, for the reads and tests of bots.
+	selfAPIOnce    sync.Once
+	selfAPIHandler http.Handler
 	// host caches the certificates and proxy of the desktop host.
 	host hostCache
 	// netMu guards netKey, the network that the HTTP client uses now.
@@ -161,7 +167,8 @@ func New(ctx context.Context, cfg *Config) (*App, error) {
 	a.Hub = chats.NewHub()
 	a.Audit = audit.New(e)
 	a.Vault = vault.New(e, a.Audit, master)
-	a.Log = NewLogger(cfg.LogLevel, os.Stderr, a.Vault.Redactor)
+	a.Logs = NewLogRing()
+	a.Log = NewLogger(cfg.LogLevel, io.MultiWriter(os.Stderr, a.Logs), a.Vault.Redactor)
 	slog.SetDefault(a.Log)
 	a.Settings = settings.New(e, a.Audit)
 	if err := a.applyNetwork(ctx); err != nil {
@@ -200,6 +207,7 @@ func New(ctx context.Context, cfg *Config) (*App, error) {
 	a.setupTeach()
 	a.registerSelfTools()
 	a.registerSelfHelp()
+	a.registerSelfInspect()
 	a.registerChanges()
 	a.registerPrimaryChange()
 	if err := a.installExtensions(); err != nil {

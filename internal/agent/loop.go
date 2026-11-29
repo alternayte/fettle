@@ -765,7 +765,7 @@ func (x *exec) runTool(ctx context.Context, st *state, call models.ToolCall) err
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	res := evTool{CallID: call.ID, Tool: call.Name, Class: class, Result: truncate(out.Text, 64*1024), Origin: out.Origin, MS: time.Since(start).Milliseconds(), Images: out.Images}
+	res := evTool{CallID: call.ID, Tool: call.Name, Class: class, Result: truncate(out.Text, 64*1024), Origin: out.Origin, MS: time.Since(start).Milliseconds(), Images: out.Images, Untrusted: out.Untrusted}
 	if res.Origin == "" {
 		res.Origin = OriginTool
 	}

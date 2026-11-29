@@ -15,6 +15,7 @@
 - The systemd service writes to the journal. Read it with `journalctl -u fettle`.
 - `FETTLE_LOG_LEVEL` sets the level. The default is `info`.
 - Fettle removes known secret values from log lines.
+- The server keeps its last 2,000 log records in memory. An instance admin can ask a bot to read them with `fettle_get`.
 
 ## Doctor
 

@@ -23,6 +23,7 @@ The help menu of the UI has "Report a problem", which opens the same draft witho
 - The setting `fettle.issue_repo` is in Settings, Computers, This server — the other instance settings are there.
 
 ## Out
+- Reads of settings, runs and logs beyond `fettle_status`. `self-inspect.md` adds them.
 - Changes to settings by a bot.
 - A GitHub token, or an issue that the server creates.
 - Log upload.

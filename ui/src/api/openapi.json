@@ -1657,6 +1657,18 @@
         ],
         "type": "object"
       },
+      "Find-causeResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "run_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id"
+        ],
+        "type": "object"
+      },
       "Get-skillResponse": {
         "additionalProperties": false,
         "properties": {
@@ -3699,6 +3711,9 @@
           },
           "envelope_id": {
             "type": "string"
+          },
+          "find_cause": {
+            "type": "boolean"
           },
           "helpers": {
             "format": "int64",
@@ -11443,6 +11458,57 @@
         "summary": "Draft a skill from a finished run with the bot's owner role (Save as skill). When the run did the task of a skill, the draft changes that skill and has a diff.",
         "tags": [
           "skills"
+        ]
+      }
+    },
+    "/api/v1/spaces/{space}/runs/{run}/find-cause": {
+      "post": {
+        "operationId": "find-cause",
+        "parameters": [
+          {
+            "description": "Space ID",
+            "in": "path",
+            "name": "space",
+            "required": true,
+            "schema": {
+              "description": "Space ID",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Find-causeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Start work for the bot of a failed run: find the cause of the failure. The work has the rights of the caller.",
+        "tags": [
+          "runs"
         ]
       }
     },

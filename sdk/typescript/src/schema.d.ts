@@ -1604,6 +1604,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/spaces/{space}/runs/{run}/find-cause": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Start work for the bot of a failed run: find the cause of the failure. The work has the rights of the caller. */
+    post: operations["find-cause"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/spaces/{space}/runs/{run}/rerun": {
     parameters: {
       query?: never;
@@ -2718,6 +2735,9 @@ export interface components {
       size: number;
       type: string;
     };
+    "Find-causeResponse": {
+      run_id: string;
+    };
     "Get-skillResponse": {
       skill: components["schemas"]["SkillView"];
       versions: components["schemas"]["SkillVersionView"][] | null;
@@ -3229,6 +3249,7 @@ export interface components {
       /** Format: int64 */
       duration_ms: number;
       envelope_id: string;
+      find_cause?: boolean;
       /** Format: int64 */
       helpers: number;
       label: string;
@@ -7615,6 +7636,39 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["SkillDraftView"];
+        };
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
+  "find-cause": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Space ID */
+        space: string;
+        run: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Find-causeResponse"];
         };
       };
       /** @description Error */

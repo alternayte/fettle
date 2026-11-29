@@ -46,6 +46,8 @@ type (
 		Idem   string          `json:"idempotency_key,omitempty"`
 		MS     int64           `json:"duration_ms,omitempty"`
 		Images []models.Part   `json:"images,omitempty"`
+		// Untrusted is set when the result holds outside content (ToolOutput.Untrusted).
+		Untrusted bool `json:"untrusted,omitempty"`
 	}
 	evSteer struct {
 		Text      string `json:"text"`
@@ -190,7 +192,7 @@ func rebuild(evs []*runs.RunEvent) *state {
 				text = "Outcome unknown. Check the current state before you continue."
 			}
 			st.turns = append(st.turns, TurnRecord{Seq: ev.Seq, Kind: "tool", Text: text, ToolCallID: d.CallID, ToolName: d.Tool, Origin: d.Origin, Images: d.Images})
-			if d.Origin == OriginWeb || d.Origin == OriginEmail || d.Origin == OriginConnector {
+			if d.Untrusted || d.Origin == OriginWeb || d.Origin == OriginEmail || d.Origin == OriginConnector {
 				st.readData = true
 			}
 		case runs.EvToolIntent:

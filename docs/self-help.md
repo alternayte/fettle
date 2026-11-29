@@ -9,9 +9,28 @@ A bot can also draft a GitHub issue about a bug in Fettle. You read the draft an
 | --- | --- |
 | `fettle_docs` | Lists the pages of these docs, searches them, and reads one page or one section. The binary holds the docs of the version that runs, so the bot needs no network. |
 | `fettle_status` | Shows the Fettle version, the OS, the mode, the bot's models per role, its zone, network policy, computer provider and computer state, its skills, the connectors and the web search of the space, and the errors of its last 5 failed runs. |
+| `fettle_get` | Reads what you can read in the UI: the settings, the models, the connectors, the web search, the zones, the bots, the routines, the skills, the approval rules, the vault items without values, the usage, the runs, one run with its steps, the audit log and the server log. |
+| `fettle_test` | Runs a test of a Settings page: a model provider, a connector, the web search, a computer, the network of a zone or the doctor checks. |
 
-`fettle_status` never shows a key, a password or a vault value.
+These tools never show a key, a password or a vault value, or a part of one.
 Only an instance admin gets the doctor checks of the instance in `fettle_status`. Other members get the setup of the bot only. An admin also sees the doctor checks in **Admin**, **Diagnostics**.
+
+### Your rights apply
+
+A bot reads and tests with the rights of the person who started the work:
+
+- A member reads the bots, the routines, the skills and the runs, as on the pages for members. Settings, models, connectors, zones, the vault, the rules, the usage and the audit log are for owners.
+- Only an instance admin gets the server settings, the server log and the doctor checks.
+- Work that no person started, such as a routine, reads only the bot's own setup, runs, routines and skills. It cannot run tests.
+- A bot reads the steps of its own runs and of the runs of bots in its zone. For a run of a bot in another zone, it sees the step types and the errors, not their data.
+
+A test can start a computer or cost one model call. One piece of work can run at most 5 tests.
+After a bot reads the steps of a run or the server log, its memory writes and its changes to bots, routines or settings need a card, as after a web page. A run and a log can hold text from web pages and emails.
+
+### Find the cause
+
+When a run fails, its line in the chat has **Find the cause**. The bot of the run then reads the run, tests the part that failed, and tells you the cause and the fix.
+When no model turn of the run worked, the bot cannot check the failure with the same model. The line then links to **Settings**, **Models** and to **Diagnostics**.
 
 A bot cannot change settings. It tells you the fix and the Settings page. These are the routes of the Settings pages:
 

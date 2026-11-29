@@ -244,6 +244,12 @@
     "stopFailed": "Fettle cannot stop the run",
     "rerun": "Run again",
     "rerunFailed": "Fettle did not run it again",
+    "findCause": "Find the cause",
+    "findCauseHint": "Ask the bot to read this run and find why it failed",
+    "findCauseFailed": "Fettle did not start the check",
+    "checkModels": "Check the models",
+    "checkDiagnostics": "Diagnostics",
+    "noModelTurn": "The model did not answer. The bot cannot check this itself.",
     "activity": {
       "elapsed": "{seconds} s",
       "open": "{label}. Open the timeline"

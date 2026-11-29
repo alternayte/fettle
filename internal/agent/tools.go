@@ -62,6 +62,10 @@ type ToolOutput struct {
 	Origin string // tool, web, email, connector, memory
 	// Images go to the owner model after the tool result, when the model has vision.
 	Images []models.Part
+	// Untrusted marks a result that holds outside content although its origin is not web,
+	// email or connector, such as the events of a run. The run then counts as one that read
+	// outside content (§11.3).
+	Untrusted bool
 }
 
 // ToolEnv is the context of one tool call.

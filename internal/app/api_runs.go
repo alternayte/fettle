@@ -172,4 +172,29 @@ func (a *App) registerRuns(api huma.API) {
 		out.Body.RunID = r.ID().String()
 		return out, nil
 	})
+
+	huma.Register(api, op("find-cause", http.MethodPost, "/spaces/{space}/runs/{run}/find-cause", "Start work for the bot of a failed run: find the cause of the failure. The work has the rights of the caller.", "runs"), func(ctx context.Context, in *RunPath) (*struct {
+		Body struct {
+			RunID string `json:"run_id"`
+		}
+	}, error) {
+		p, _, err := a.ctxSpace(ctx, in.Space, false)
+		if err != nil {
+			return nil, err
+		}
+		r, err := a.Agent.FindCause(ctx, actorOf(p), in.Space, in.Run)
+		if errors.Is(err, agent.ErrNoCause) {
+			return nil, huma.Error409Conflict(err.Error())
+		}
+		if err != nil {
+			return nil, apiError(err)
+		}
+		out := &struct {
+			Body struct {
+				RunID string `json:"run_id"`
+			}
+		}{}
+		out.Body.RunID = r.ID().String()
+		return out, nil
+	})
 }

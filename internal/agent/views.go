@@ -42,6 +42,8 @@ type RunLine struct {
 	Verified   *bool   `json:"verified"`
 	// Activity is the current step of a live run, or nil.
 	Activity *Activity `json:"activity,omitempty"`
+	// FindCause is set for a failed run that its bot can check: a model turn of it worked.
+	FindCause bool `json:"find_cause,omitempty"`
 }
 
 // MessageView converts a message.
@@ -112,7 +114,9 @@ func (a *Agent) RunLineFor(ctx context.Context, r *runs.Run) (RunLine, error) {
 		v := len(vdata) > 0 && strings.Contains(vdata, `"pass":true`)
 		verified = &v
 	}
-	return RunLine{RunID: r.ID().String(), EnvelopeID: r.EnvelopeID.String(), BotID: r.BotID.String(), Step: step, Label: label(env.Goal), Helpers: helpers, DurationMS: dur, CostUSD: cost, Tokens: tokens, State: r.Status, Verified: verified, Activity: a.activityOf(r.ID())}, nil
+	line := RunLine{RunID: r.ID().String(), EnvelopeID: r.EnvelopeID.String(), BotID: r.BotID.String(), Step: step, Label: label(env.Goal), Helpers: helpers, DurationMS: dur, CostUSD: cost, Tokens: tokens, State: r.Status, Verified: verified, Activity: a.activityOf(r.ID())}
+	line.FindCause = r.Status == runs.StatusFailed && r.Kind == "owner" && a.modelWorked(ctx, r.ID())
+	return line, nil
 }
 
 // publishRun sends the run line to the run's chat and the bot status to the space.
