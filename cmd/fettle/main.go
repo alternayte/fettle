@@ -15,6 +15,8 @@ import (
 var (
 	version       = "dev"
 	computerImage = ""
+	// commit is the Git commit of a release build; go build records it too.
+	commit = ""
 )
 
 type command struct {

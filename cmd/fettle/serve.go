@@ -22,7 +22,7 @@ import (
 
 func configFlags(fs *flag.FlagSet) *app.Config {
 	cfg := app.ConfigFromEnv()
-	cfg.Version, cfg.ComputerImage = version, computerImage
+	cfg.Version, cfg.ComputerImage, cfg.Commit = version, computerImage, app.BuildCommit(commit)
 	fs.StringVar(&cfg.Data, "data", cfg.Data, "data folder")
 	fs.StringVar(&cfg.DB, "db", cfg.DB, "sqlite or a postgres:// URL")
 	fs.StringVar(&cfg.Addr, "addr", cfg.Addr, "listen address")
@@ -68,6 +68,9 @@ func init() {
 			return nil
 		}
 		fmt.Println("fettle", version)
+		if c := app.BuildCommit(commit); c != "" {
+			fmt.Println("commit", c)
+		}
 		return nil
 	})
 	register("vault rekey", "Re-wrap all data keys with a new master key", runRekey)

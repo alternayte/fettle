@@ -208,6 +208,10 @@ func New(ctx context.Context, cfg *Config) (*App, error) {
 	a.registerSelfTools()
 	a.registerSelfHelp()
 	a.registerSelfInspect()
+	a.registerChangeTool()
+	a.registerSecretTool()
+	a.registerSelfSource()
+	a.registerProposeSkill()
 	a.registerChanges()
 	a.registerPrimaryChange()
 	if err := a.installExtensions(); err != nil {

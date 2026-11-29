@@ -31,6 +31,10 @@ Instance admins can also run the checks through `GET /api/v1/admin/diagnostics`,
 
 ![The diagnostics on the admin page. 13 of 13 checks pass.](images/admin-diagnostics.png)
 
+## Version
+
+`fettle version` prints the version and the Git commit of the build.
+
 ## Upgrades
 
 1. Stop the server.

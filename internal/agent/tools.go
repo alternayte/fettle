@@ -42,6 +42,9 @@ type Tool struct {
 	Target func(args json.RawMessage) (site, recipient string)
 	// ClassOf returns the class of one call when it depends on the arguments (browser_act).
 	ClassOf func(ctx context.Context, env *ToolEnv, args json.RawMessage) string
+	// OwnPreview marks a tool whose approval card shows only what ClassOf put in Checked,
+	// not the arguments of the call (fettle_change).
+	OwnPreview bool
 	// Available reports whether a bot has the tool in a run, such as web_search only when
 	// the space has a search provider. Nil means always.
 	Available func(ctx context.Context, spaceID, botID uuid.UUID) bool
@@ -76,12 +79,16 @@ type ToolEnv struct {
 	ChatID  *uuid.UUID
 	// EnvelopeID is the work of the run; messages that a tool posts belong to it.
 	EnvelopeID uuid.UUID
-	Actor      audit.Actor
-	Origin     string // origin of the run's envelope
-	ReadData   bool   // the run already read web, email or connector content
-	Seq        int64  // the journal sequence of this call, for output file names
+	// CallID is the ID of the tool call in the journal.
+	CallID   string
+	Actor    audit.Actor
+	Origin   string // origin of the run's envelope
+	ReadData bool   // the run already read web, email or connector content
+	Seq      int64  // the journal sequence of this call, for output file names
 	// Checked holds what ClassOf saw (for example the element of a browser action), so that
-	// Run acts only on the same thing and the card shows it.
+	// Run acts only on the same thing and the card shows it. A key with the prefix expect_
+	// or _ stays off the card; a key with the prefix data_ goes to the data of the card
+	// without the prefix, and _detail adds a line to the text of the card.
 	Checked map[string]string
 	// Subagent is set for a sub-agent run, which has its own ephemeral browser context.
 	Subagent bool

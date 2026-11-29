@@ -1,7 +1,5 @@
 # Skills that a bot writes
 
-Status: planned. No release has this yet. Remove this line when the build has it.
-
 ## What it does
 A bot can write a skill from work that it did, or change one of its skills, when a person asks for it.
 A person says "Save how you did this" or "Next time, check the totals first", and the bot proposes the skill with a card.
@@ -52,6 +50,7 @@ Fettle thus gets better from a chat, not only from the Skills page.
 ## Build notes
 - This spec needs the rules of `settings-from-chat.md` for who can ask. Build it after that spec.
 - The patch card, its data (`skill_id`, `base_version`, `patch`, `diff`) and `applyPatch` are in `internal/app/patches.go`. A new skill has no `skill_id`; give the card the files, and let apply store them with `Skills.Store` or `Skills.StoreMD` (`internal/skills/skills.go`).
-- The eval gate is in the same file and in `internal/learning`. Run it in a job, not in the tool call, when it takes longer than a tool call can: the tool result then says that the card comes after the evals.
+- The eval gate is in the same file and in `internal/learning`. It runs in the tool call now. When it takes longer than a tool call can, move it to a job: the tool result then says that the card comes after the evals.
+- The eval gate of a proposal has no test of its own yet; the gate code is the code of the daily patches, which `TestSCN_LRN` tests cover.
 - `propose_skill` runs in the loop, as `propose_bot` does in `internal/agent/propose.go`.
 - Change `baseRules` in `internal/agent/context.go`, and add the tool to `docs/skills.md` under "Make a skill".

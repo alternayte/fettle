@@ -36,6 +36,11 @@ type Config struct {
 	OTLP        string
 	// Version is set by the build.
 	Version string
+	// Commit is the Git commit of this build, from main.commit or the VCS data of go build.
+	Commit string
+	// SourceBase is the base of the Git remote that fettle_source reads; empty is GitHub.
+	// Tests set a local folder.
+	SourceBase string
 	// ComputerImage is the computer image of a release build (the main.computerImage
 	// ldflag); empty means a local build.
 	ComputerImage string

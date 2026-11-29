@@ -13,6 +13,7 @@ import {
   Hand,
   KeyRound,
   ListChecks,
+  LockKeyhole,
   ListX,
   Monitor,
   Plug,
@@ -21,7 +22,8 @@ import {
   UserPlus,
   X,
 } from "lucide-react";
-import { useBot } from "@/api/hooks";
+import { saveSecretCard, useAuthorize, useBot, useSession } from "@/api/hooks";
+import { errorText } from "@/api/client";
 import { DiffView } from "@/components/DiffView";
 import { TeachDialog } from "@/features/teach/TeachDialog";
 import { t } from "@/lib/copy";
@@ -46,6 +48,7 @@ const icons = {
   patch: GitCompare,
   teach: GraduationCap,
   issue: Bug,
+  secret: LockKeyhole,
 } as const;
 
 type TeachCardStep = {
@@ -254,7 +257,18 @@ function ActionButton({
   );
 }
 
-function Resolved({ card }: { card: Card }) {
+/** mayAllow reports whether the person may allow a card that names who must allow it. */
+function useMayAllow(card: Card): boolean {
+  const { isOwner, me } = useSession();
+  const allow = card.data?.allow;
+  if (allow === "owner") return isOwner;
+  if (allow === "admin") return !!me.is_admin;
+  return true;
+}
+
+function Resolved({ card, onAnswer }: { card: Card; onAnswer: (a: CardAnswer) => void }) {
+  const may = useMayAllow(card);
+  const canUndo = card.status === "allowed" && !!card.data?.undo && card.data?.undone !== "true" && may;
   const denied = card.status === "denied" || card.status === "expired";
   const Icon = denied ? X : Check;
   const label =
@@ -270,6 +284,17 @@ function Resolved({ card }: { card: Card }) {
       <Icon aria-hidden className={cn("size-3.5", denied ? "text-danger" : "text-ok")} />
       <span className="font-[var(--weight-medium)] text-ink">{card.title}</span>
       <span>· {label}</span>
+      {card.data?.undone === "true" && <span>· {t("card.approval.undone")}</span>}
+      {canUndo && (
+        <button
+          type="button"
+          onClick={() => onAnswer({ action: "undo" })}
+          data-testid="card-undo"
+          className="ml-auto text-xs font-[var(--weight-medium)] text-ink-soft underline underline-offset-2 hover:text-ink"
+        >
+          {t("card.approval.undo")}
+        </button>
+      )}
     </div>
   );
 }
@@ -278,7 +303,8 @@ export function CardView({ card, onAnswer }: { card: Card; onAnswer: (a: CardAns
   const reduce = useReducedMotion();
   const [editing, setEditing] = useState(false);
   const [answer, setAnswer] = useState("");
-  if (card.status !== "pending") return <Resolved card={card} />;
+  const may = useMayAllow(card);
+  if (card.status !== "pending") return <Resolved card={card} onAnswer={onAnswer} />;
   const Icon = icons[card.kind];
   return (
     <motion.section
@@ -301,6 +327,7 @@ export function CardView({ card, onAnswer }: { card: Card; onAnswer: (a: CardAns
           <p className="text-sm whitespace-pre-line text-ink-soft">{card.detail}</p>
         )}
         {card.kind === "issue" && <IssueDraft card={card} />}
+        {card.kind === "issue" && card.data?.patch && <DiffView diff={card.data.patch} label={t("card.issue.patch")} />}
         {card.tool && (
           <p className="text-sm text-ink-soft">
             {t("card.approval.tool")} <code className="font-mono text-xs text-ink">{card.tool}</code>
@@ -317,7 +344,9 @@ export function CardView({ card, onAnswer }: { card: Card; onAnswer: (a: CardAns
           </dl>
         )}
         {card.hard_ask && <p className="text-xs text-ink-faint">{t("card.approval.hardAsk")}</p>}
-        {card.kind === "patch" && card.data?.diff && <DiffView diff={card.data.diff} label={t("card.patch.diff")} />}
+        {(card.kind === "patch" || card.kind === "approval") && card.data?.diff && (
+          <DiffView diff={card.data.diff} label={t("card.patch.diff")} />
+        )}
         {card.kind === "teach" && card.data?.steps && <TeachSteps raw={card.data.steps} />}
         {card.kind === "teach" && card.data?.diff && <DiffView diff={card.data.diff} label={t("card.patch.diff")} />}
       </div>
@@ -336,12 +365,17 @@ export function CardView({ card, onAnswer }: { card: Card; onAnswer: (a: CardAns
         />
       )}
       <footer className="flex flex-wrap items-center gap-1.5 border-t border-rule bg-surface px-3 py-2 pl-4">
-        {card.kind === "approval" && !editing && (
+        {card.kind === "approval" && !may && (
+          <p className="text-xs text-ink-faint" data-testid="card-allow-who">
+            {card.data?.allow === "admin" ? t("card.approval.adminMust") : t("card.approval.ownerMust")}
+          </p>
+        )}
+        {card.kind === "approval" && !editing && may && (
           <>
             <ActionButton kind="act" onClick={() => onAnswer({ action: "allow" })}>
               {t("card.approval.allowOnce")}
             </ActionButton>
-            {card.preview && Object.keys(card.preview).length > 0 && (
+            {card.preview && Object.keys(card.preview).length > 0 && !card.data?.allow && (
               <ActionButton onClick={() => setEditing(true)}>{t("card.approval.edit")}</ActionButton>
             )}
             {!card.hard_ask && (
@@ -466,6 +500,9 @@ export function CardView({ card, onAnswer }: { card: Card; onAnswer: (a: CardAns
             </ActionButton>
           </>
         )}
+        {card.kind === "secret" && (
+          <SecretForm card={card} may={may} onDecline={() => onAnswer({ action: "decline" })} />
+        )}
         {card.kind === "issue" && card.data?.url && (
           <>
             <a
@@ -541,6 +578,93 @@ export function CardView({ card, onAnswer }: { card: Card; onAnswer: (a: CardAns
 }
 
 /** IssueDraft shows the redacted issue text that the person reads before they open it. */
+/** SecretForm takes the secret of a secret card and sends it to the vault. The value never
+ * goes to the chat: the form sends it to its own route and then drops it. */
+function SecretForm({ card, may, onDecline }: { card: Card; may: boolean; onDecline: () => void }) {
+  const { space } = useSession();
+  const authorize = useAuthorize();
+  const fields = (card.data?.fields ?? "").split(",").filter(Boolean);
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(card.data?.error ?? "");
+  if (!may) {
+    return <p className="text-xs text-ink-faint">{t("card.secret.ownerMust")}</p>;
+  }
+  if (card.data?.oauth === "true") {
+    let label = "main";
+    try {
+      label = (JSON.parse(card.data?.plan ?? "{}") as { args?: { account?: string } }).args?.account || "main";
+    } catch {
+      /* the plan is the server's; keep the default label */
+    }
+    return (
+      <div className="flex flex-wrap gap-1.5">
+        <ActionButton
+          kind="act"
+          onClick={() =>
+            authorize.mutate(
+              { id: card.data?.connector_id ?? "", label },
+              {
+                onSuccess: (r) => window.open(r.url, "_blank", "noopener"),
+                onError: (err) => setError(errorText(err)),
+              },
+            )
+          }
+        >
+          {t("card.secret.signIn")}
+        </ActionButton>
+        <ActionButton kind="quiet" onClick={onDecline}>
+          {t("card.secret.decline")}
+        </ActionButton>
+        {error && <p className="w-full text-xs text-danger">{error}</p>}
+      </div>
+    );
+  }
+  const ready = fields.every((f) => (values[f] ?? "").trim() !== "");
+  const save = () => {
+    setBusy(true);
+    setError("");
+    saveSecretCard(space.id, card.id, values)
+      .then(() => setValues({}))
+      .catch((err) => setError(errorText(err)))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <form
+      className="space-y-2"
+      autoComplete="off"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (ready && !busy) save();
+      }}
+    >
+      {fields.map((f) => (
+        <label key={f} className="block text-sm">
+          <span className="text-ink-faint">{f}</span>
+          <input
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            value={values[f] ?? ""}
+            onChange={(e) => setValues((v) => ({ ...v, [f]: e.target.value }))}
+            className="mt-1 block w-full rounded-sm border border-rule-strong bg-surface px-2 py-1.5 font-mono text-sm text-ink"
+            data-testid={`secret-${f}`}
+          />
+        </label>
+      ))}
+      {error && <p className="text-xs text-danger">{error}</p>}
+      <div className="flex flex-wrap gap-1.5">
+        <ActionButton kind="act" type="submit" disabled={!ready || busy}>
+          {t("card.secret.save")}
+        </ActionButton>
+        <ActionButton kind="quiet" onClick={onDecline}>
+          {t("card.secret.decline")}
+        </ActionButton>
+      </div>
+    </form>
+  );
+}
+
 function IssueDraft({ card }: { card: Card }) {
   const [copied, setCopied] = useState(false);
   const copy = () => {

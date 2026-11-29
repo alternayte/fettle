@@ -12,7 +12,7 @@ The help menu of the UI has "Report a problem", which opens the same draft witho
 - `fettle_status` never returns a secret, a vault value or a key, and the doctor results go through the redactor — model keys and vault values never enter a model context.
 - The doctor checks in `fettle_status` have a time limit of 10 s in total, and their result is kept for 60 s — a status question does not start many network checks.
 - A member who is not an instance admin gets the space-level part only: no instance checks and no instance settings — the bot does not show a member what the Diagnostics page hides from them.
-- Bots do not change Fettle settings. They explain the fix and give the Settings page by its route, for example `/settings/models` — a wrong change cannot reach the instance through a chat.
+- Bots do not change Fettle settings. They explain the fix and give the Settings page by its route, for example `/settings/models` — a wrong change cannot reach the instance through a chat. `settings-from-chat.md` replaces this decision: a bot asks for a typed change with a card.
 - The base rules tell each bot to use `fettle_docs` and `fettle_status` for questions about Fettle and for its own errors, and to offer `draft_issue` when the cause is a Fettle bug.
 - `draft_issue` (class `read`) takes a title, what happened, what the person expected and the steps, and posts an issue card. The card adds a diagnostics block: version, OS, architecture, mode, computer provider, model provider kinds and the failed doctor checks — a report has the facts a maintainer needs.
 - The diagnostics block and the bot's text go through an issue redactor before the card shows them: it removes email addresses, IP addresses, host names that are not public model or provider hosts, home folder paths, user names, URLs with credentials and long tokens — the repository is public, and a person can use Fettle on a work machine.
@@ -24,7 +24,6 @@ The help menu of the UI has "Report a problem", which opens the same draft witho
 
 ## Out
 - Reads of settings, runs and logs beyond `fettle_status`. `self-inspect.md` adds them.
-- Changes to settings by a bot.
 - A GitHub token, or an issue that the server creates.
 - Log upload.
 

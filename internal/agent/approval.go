@@ -91,24 +91,33 @@ func (x *exec) authorize(ctx context.Context, st *state, tool Tool, env *ToolEnv
 		}
 		d.Reason = "This action does not clearly match what you asked: " + reason
 	}
-	return false, x.postApproval(ctx, call, env, class, req.HardAsk || !d.AlwaysAllowed, d.Reason)
+	return false, x.postApproval(ctx, call, tool, env, class, req.HardAsk || !d.AlwaysAllowed, d.Reason)
 }
 
 // postApproval posts an approval card, records it and makes the run wait.
-func (x *exec) postApproval(ctx context.Context, call models.ToolCall, env *ToolEnv, class string, hard bool, reason string) error {
+func (x *exec) postApproval(ctx context.Context, call models.ToolCall, tool Tool, env *ToolEnv, class string, hard bool, reason string) error {
 	a := x.a
 	cardID := uuid.NewString()
-	preview := x.argsPreview(ctx, call.Args)
+	preview := map[string]string{}
+	if !tool.OwnPreview {
+		preview = x.argsPreview(ctx, call.Args)
+	}
 	data := map[string]string{"call_id": call.ID, "class": class}
 	if id := env.Checked["routine_id"]; id != "" {
 		data["routine_id"] = id
 		delete(env.Checked, "routine_id")
 	}
 	for k, v := range env.Checked {
-		if strings.HasPrefix(k, "expect_") {
+		switch {
+		case k == "_detail":
+			reason = strings.TrimSpace(reason + "\n" + x.a.Vault.Redactor.String(ctx, x.run.SpaceID, v))
+		case strings.HasPrefix(k, "expect_"), strings.HasPrefix(k, "_"):
 			continue // internal: what Run checks again before it acts
+		case strings.HasPrefix(k, "data_"):
+			data[strings.TrimPrefix(k, "data_")] = x.a.Vault.Redactor.String(ctx, x.run.SpaceID, v)
+		default:
+			preview[k] = x.a.Vault.Redactor.String(ctx, x.run.SpaceID, v)
 		}
-		preview[k] = x.a.Vault.Redactor.String(ctx, x.run.SpaceID, v)
 	}
 	card := chats.Card{ID: cardID, Kind: "approval", Status: "pending", Title: approvalTitle(call.Name, class), Tool: call.Name, Preview: preview, Detail: reason, HardAsk: hard, RunID: x.run.ID().String(), Data: data}
 	var msg *chats.Message

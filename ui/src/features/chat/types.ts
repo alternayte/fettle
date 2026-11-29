@@ -34,7 +34,8 @@ export type CardKind =
   | "connect"
   | "patch"
   | "teach"
-  | "issue";
+  | "issue"
+  | "secret";
 export type CardStatus = "pending" | "allowed" | "denied" | "answered" | "expired";
 
 export interface Card {

@@ -283,6 +283,9 @@ func (a *App) postPatchCard(ctx context.Context, spaceID uuid.UUID, card chats.C
 
 // applyPatch makes a new skill version from an applied patch card (§14.3, step 4).
 func (a *App) applyPatch(ctx context.Context, user audit.Actor, spaceID uuid.UUID, card chats.Card) error {
+	if card.Data["source"] == "bot" {
+		return a.applyProposedSkill(ctx, user, spaceID, card)
+	}
 	id, err := uuid.Parse(card.Data["skill_id"])
 	if err != nil {
 		return fmt.Errorf("%w: the card names no skill", agent.ErrBadAction)

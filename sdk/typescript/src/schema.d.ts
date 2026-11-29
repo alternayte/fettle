@@ -862,6 +862,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/spaces/{space}/cards/{card}/secret": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Save the secret of a secret card. The value goes to the vault; the run gets only the name of what was saved. */
+    post: operations["save-secret-card"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/spaces/{space}/chats": {
     parameters: {
       query?: never;
@@ -1827,6 +1844,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/spaces/{space}/skills/{skill}/versions/{version}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Make an older version of a skill current: save a new version with its files */
+    post: operations["restore-skill-version"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/spaces/{space}/stream": {
     parameters: {
       query?: never;
@@ -2332,7 +2366,8 @@ export interface components {
         | "decline"
         | "skip"
         | "apply"
-        | "opened";
+        | "opened"
+        | "undo";
       value?: string;
     };
     "Assign-skillRequest": {
@@ -3282,6 +3317,12 @@ export interface components {
     };
     RunsOutBody: {
       runs: components["schemas"]["RoutineRunView"][] | null;
+    };
+    "Save-secret-cardRequest": {
+      /** @description Write only. One value for each field that the card names. */
+      values: {
+        [key: string]: string;
+      };
     };
     "Save-skill-mdRequest": {
       skill_md: string;
@@ -5686,6 +5727,43 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["Answer-cardRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MessageView"];
+        };
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
+  "save-secret-card": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Space ID */
+        space: string;
+        card: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Save-secret-cardRequest"];
       };
     };
     responses: {
@@ -8144,6 +8222,38 @@ export interface operations {
         content: {
           "application/json": string;
         };
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
+  "restore-skill-version": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Space ID */
+        space: string;
+        skill: string;
+        version: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       default: {

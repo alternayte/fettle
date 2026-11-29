@@ -106,6 +106,8 @@ func (a *App) registerAPI(api huma.API) {
 	a.registerNetworkCheck(api)
 	a.registerDiagnostics(api)
 	a.registerIssueDraft(api)
+	a.registerSecretRoute(api)
+	a.registerSkillRestore(api)
 }
 
 func op(id, method, path, summary string, tags ...string) huma.Operation {

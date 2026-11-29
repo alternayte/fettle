@@ -1,7 +1,5 @@
 # Secret card
 
-Status: planned. No release has this yet. Remove this line when the build has it.
-
 ## What it does
 When a change needs a key, a password or a token, the bot asks with a secret card.
 The person types the value into the card. The value goes from the browser to the server and into the vault.
@@ -24,7 +22,7 @@ For an OAuth connector, the connect card signs in from the chat.
 - **Decline** closes the card, and the tool result says that the person declined. The bot does not ask again in the same run.
 - A `secret` card is a hard ask: a card in each mode, and no "Always allow".
 - The base rules tell each bot: "Never ask for a key, a password or a token in a chat message. Use `request_secret`."
-- A connect card of today opens Settings, Connectors. A connect card for an OAuth connector that exists gets **Sign in**. It calls `authorize-connector` and opens the returned URL in a new tab. When the sign-in ends, the card closes — the person does not have to find the connector on the Settings page.
+- For an OAuth connector that exists, `request_secret` with `connector_account` posts a secret card with **Sign in** and no password field. It calls `authorize-connector` and opens the returned URL in a new tab. When the sign-in of a new account of that connector ends, the card closes and the run continues — the person does not have to find the connector on the Settings page.
 
 ## Out
 - A check of chat messages for a key that a person pastes.

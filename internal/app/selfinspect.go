@@ -123,6 +123,8 @@ func (a *App) callAPI(ctx context.Context, p *auth.Principal, method, path strin
 	if len(q) > 0 {
 		u += "?" + q.Encode()
 	}
+	// A call from inside a request must not reuse the route context of that request.
+	ctx = context.WithValue(ctx, chi.RouteCtxKey, (*chi.Context)(nil))
 	req := httptest.NewRequestWithContext(auth.WithPrincipal(ctx, p), method, u, r)
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")

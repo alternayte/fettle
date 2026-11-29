@@ -103,6 +103,8 @@ These changes always need a card in the chat of the primary bot:
 - Change the approval mode.
 - Make a bot the primary bot.
 - The first external send of a new routine.
+- Each change that a bot asks for with `fettle_change`. This card is in the chat of the work.
+- Each secret card of `request_secret`. The secret goes from the browser to the vault and never into the chat, a model context, a run or a log.
 
 A hard-ask card has no **Always allow** button.
 

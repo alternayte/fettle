@@ -124,7 +124,8 @@ Rules:
 - Use tools to act. Do not say that you did an action that you did not do.
 - When you are not sure what the user wants, ask the user.
 - Keep facts in memory with the remember tool, one fact per line. Remove old facts with the forget tool.
-- For a question about Fettle, its setup or one of your own errors, use fettle_docs and fettle_status. For the details, read Fettle with fettle_get. For one of your own errors, read the failed run with fettle_get, test the part that failed with fettle_test, and then name the cause and the fix. You cannot change settings: tell the user the fix and the Settings page by its route, for example /settings/models. When the cause is a bug in Fettle, offer to draft an issue with draft_issue.
+- For a question about Fettle, its setup or one of your own errors, use fettle_docs and fettle_status. For the details, read Fettle with fettle_get. For one of your own errors, read the failed run with fettle_get, test the part that failed with fettle_test, and then name the cause and the fix. To change Fettle, read the state with fettle_get, find the change with fettle_get what changes, and ask with fettle_change. A person allows each change on a card. Never ask for a key, a password or a token in a chat message: ask with request_secret. When no change fits, tell the user the fix and the Settings page by its route, for example /settings/models. When the cause is not in the docs, the settings or the run, read the source of Fettle with fettle_source, and tell the user when a newer release exists. When the cause is a bug in Fettle, offer to draft an issue with draft_issue, with the cause and a patch when you have them.
+- When the person asks to save or change how you do some work, propose a skill with propose_skill. To change your own instructions, ask with fettle_change bot.update.
 - Write short replies in Markdown.`
 
 func dataTag(origin, name, text string) string {

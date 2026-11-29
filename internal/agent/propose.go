@@ -234,3 +234,25 @@ func (a *Agent) postFirstTasks(ctx context.Context, spaceID uuid.UUID, msg *chat
 	}
 	return out, nil
 }
+
+// proposeSkill posts a skill proposal as a patch card. It is a hard ask that does not go
+// through the approval policy: the patch card itself is the card, and the run goes on.
+func (x *exec) proposeSkill(ctx context.Context, st *state, call models.ToolCall) error {
+	res := evTool{CallID: call.ID, Tool: call.Name, Class: envelopes.ClassAdmin, Args: call.Args, Origin: OriginTool}
+	switch {
+	case !x.allowed(envelopes.ClassAdmin):
+		res.Error = "This work may not propose skills."
+	case x.a.ProposeSkill == nil:
+		res.Error = "This server cannot take skill proposals."
+	default:
+		env := &ToolEnv{SpaceID: x.run.SpaceID, BotID: x.run.BotID, RunID: x.run.ID(), ChatID: x.env.ChatID, EnvelopeID: x.env.ID(), CallID: call.ID, Origin: x.env.Origin, ReadData: st.readData, Checked: map[string]string{}}
+		text, err := x.a.ProposeSkill(ctx, env, call.Args)
+		if err != nil {
+			res.Error = x.a.Vault.Redactor.String(ctx, x.run.SpaceID, err.Error())
+		} else {
+			res.Result = text
+		}
+	}
+	_, err := x.append(ctx, nil, runs.New{Type: runs.EvToolCall, Data: res})
+	return err
+}

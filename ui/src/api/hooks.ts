@@ -351,13 +351,24 @@ export type CardAction =
   | "pass"
   | "fail"
   | "create"
-  | "decline";
+  | "decline"
+  | "undo";
 
 export function answerCard(space: string, card: string, action: CardAction, value?: string) {
   return must(
     api.POST("/api/v1/spaces/{space}/cards/{card}/answer", {
       params: { path: { space, card } },
       body: value === undefined ? { action } : { action, value },
+    }),
+  );
+}
+
+/** saveSecretCard sends the secret of a secret card. The value goes to the vault. */
+export function saveSecretCard(space: string, card: string, values: Record<string, string>) {
+  return must(
+    api.POST("/api/v1/spaces/{space}/cards/{card}/secret", {
+      params: { path: { space, card } },
+      body: { values },
     }),
   );
 }
@@ -934,6 +945,23 @@ export function useAssignSkill() {
         api.PUT("/api/v1/spaces/{space}/skills/{skill}/bots/{bot}", {
           params: { path: { space, skill, bot } },
           body: { on },
+        }),
+      ),
+    onSuccess: (_, { skill }) => {
+      void qc.invalidateQueries({ queryKey: keys.skills(space) });
+      void qc.invalidateQueries({ queryKey: keys.skill(space, skill) });
+    },
+  });
+}
+
+export function useRestoreSkillVersion() {
+  const qc = useQueryClient();
+  const space = useSpaceId();
+  return useMutation({
+    mutationFn: ({ skill, version }: { skill: string; version: number }) =>
+      must(
+        api.POST("/api/v1/spaces/{space}/skills/{skill}/versions/{version}/restore", {
+          params: { path: { space, skill, version } },
         }),
       ),
     onSuccess: (_, { skill }) => {

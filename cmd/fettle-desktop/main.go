@@ -39,6 +39,7 @@ var (
 	version       = "dev"
 	updateKey     = "" // base64 Ed25519 public key of the release feed
 	computerImage = "" // the computer image of this release
+	commit        = "" // the Git commit of this release
 )
 
 type shell struct {
@@ -137,7 +138,7 @@ func (s *shell) start() error {
 		return nil
 	}
 	cfg := app.ConfigFromEnv()
-	cfg.Mode, cfg.Data, cfg.Version, cfg.ComputerImage = app.ModeLocal, s.data, version, computerImage
+	cfg.Mode, cfg.Data, cfg.Version, cfg.ComputerImage, cfg.Commit = app.ModeLocal, s.data, version, computerImage, app.BuildCommit(commit)
 	// The desktop user cannot set environment variables, so the app reads the certificates
 	// and the proxy of this computer (§15.1).
 	cfg.HostSettings = true

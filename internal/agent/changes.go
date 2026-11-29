@@ -73,3 +73,17 @@ func (a *Agent) applyChange(ctx context.Context, actor audit.Actor, spaceID uuid
 	}
 	return fn(ctx, actor, spaceID, json.RawMessage(card.Data["payload"]))
 }
+
+// ApplyChange runs the applier of a registered change kind at once, for a change that a
+// person already allowed on another card (fettle_change).
+func (a *Agent) ApplyChange(ctx context.Context, actor audit.Actor, spaceID uuid.UUID, kind string, payload any) error {
+	fn, ok := a.changes[kind]
+	if !ok {
+		return fmt.Errorf("%w: %s", ErrUnknownChange, kind)
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	return fn(ctx, actor, spaceID, raw)
+}
