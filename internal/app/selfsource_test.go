@@ -70,9 +70,6 @@ func hostComputerApp(t *testing.T, opts ...apptest.Option) *apptest.Env {
 }
 
 func TestBotReadsTheSourceOfTheBuildThatRuns(t *testing.T) {
-	if _, err := exec.LookPath("git"); err != nil {
-		t.Skip("git is not installed")
-	}
 	base := gitRemote(t, "v0.9.0", "v1.2.0")
 	e := hostComputerApp(t, func(c *app.Config) { c.Version, c.SourceBase = "0.9.0", base })
 	e.SetupModel("openai-chat", "", 128000)
