@@ -105,6 +105,7 @@ func (a *App) oauthCallback(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/settings/connectors?error="+url.QueryEscape(err.Error()), http.StatusFound)
 		return
 	}
+	a.resolveSignInCards(r.Context(), acc)
 	http.Redirect(w, r, "/settings/connectors?connected="+acc.ConnectorID.String(), http.StatusFound)
 }
 

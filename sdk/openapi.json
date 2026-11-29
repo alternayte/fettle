@@ -211,7 +211,8 @@
               "decline",
               "skip",
               "apply",
-              "opened"
+              "opened",
+              "undo"
             ],
             "type": "string"
           },
@@ -1654,6 +1655,18 @@
           "bot_id",
           "bot_name",
           "sent_at"
+        ],
+        "type": "object"
+      },
+      "Find-causeResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "run_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id"
         ],
         "type": "object"
       },
@@ -3700,6 +3713,9 @@
           "envelope_id": {
             "type": "string"
           },
+          "find_cause": {
+            "type": "boolean"
+          },
           "helpers": {
             "format": "int64",
             "type": "integer"
@@ -3841,6 +3857,23 @@
         },
         "required": [
           "runs"
+        ],
+        "type": "object"
+      },
+      "Save-secret-cardRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Write only. One value for each field that the card names.",
+            "maxProperties": 20,
+            "type": "object"
+          }
+        },
+        "required": [
+          "values"
         ],
         "type": "object"
       },
@@ -8354,6 +8387,67 @@
         ]
       }
     },
+    "/api/v1/spaces/{space}/cards/{card}/secret": {
+      "post": {
+        "operationId": "save-secret-card",
+        "parameters": [
+          {
+            "description": "Space ID",
+            "in": "path",
+            "name": "space",
+            "required": true,
+            "schema": {
+              "description": "Space ID",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "card",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Save-secret-cardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Save the secret of a secret card. The value goes to the vault; the run gets only the name of what was saved.",
+        "tags": [
+          "chats"
+        ]
+      }
+    },
     "/api/v1/spaces/{space}/chats": {
       "get": {
         "operationId": "list-chats",
@@ -11446,6 +11540,57 @@
         ]
       }
     },
+    "/api/v1/spaces/{space}/runs/{run}/find-cause": {
+      "post": {
+        "operationId": "find-cause",
+        "parameters": [
+          {
+            "description": "Space ID",
+            "in": "path",
+            "name": "space",
+            "required": true,
+            "schema": {
+              "description": "Space ID",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Find-causeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Start work for the bot of a failed run: find the cause of the failure. The work has the rights of the caller.",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
     "/api/v1/spaces/{space}/runs/{run}/rerun": {
       "post": {
         "operationId": "rerun-run",
@@ -12163,6 +12308,60 @@
           }
         },
         "summary": "Export the current version of a skill as a zip",
+        "tags": [
+          "skills"
+        ]
+      }
+    },
+    "/api/v1/spaces/{space}/skills/{skill}/versions/{version}/restore": {
+      "post": {
+        "operationId": "restore-skill-version",
+        "parameters": [
+          {
+            "description": "Space ID",
+            "in": "path",
+            "name": "space",
+            "required": true,
+            "schema": {
+              "description": "Space ID",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "skill",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Make an older version of a skill current: save a new version with its files",
         "tags": [
           "skills"
         ]

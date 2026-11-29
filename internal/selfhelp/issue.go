@@ -29,6 +29,10 @@ type Draft struct {
 	What     string `json:"what"`
 	Expected string `json:"expected"`
 	Steps    string `json:"steps"`
+	// Cause is what a bot found in the source, with file paths and line numbers.
+	Cause string `json:"cause,omitempty"`
+	// Patch is a unified diff that a bot proposes. Nobody tested it.
+	Patch string `json:"patch,omitempty"`
 }
 
 // Markdown returns the diagnostics as a Markdown block.
@@ -68,9 +72,18 @@ func Body(dr Draft, d Diagnostics) string {
 	part("What happened", dr.What)
 	part("What I expected", dr.Expected)
 	part("Steps", dr.Steps)
+	part("Cause", dr.Cause)
+	if p := strings.TrimSpace(dr.Patch); p != "" {
+		fmt.Fprintf(&b, "### Proposed patch\n\n%s\n\n```diff\n%s\n```\n\n", PatchNote, p)
+	}
 	b.WriteString(d.Markdown())
 	return b.String()
 }
+
+// PatchNote is the line above a proposed patch.
+const PatchNote = "This patch is not tested."
+
+const patchOut = "### Proposed patch\n\n[The patch is in the full text. Copy the full text from Fettle.]\n\n"
 
 // Issue is a redacted draft that is ready to open on GitHub.
 type Issue struct {
@@ -103,6 +116,16 @@ func Prepare(repo string, dr Draft, d Diagnostics, names ...string) Issue {
 	}
 	body := Redact(Body(dr, d), names...)
 	u, cut := NewIssueURL(repo, title, body)
+	// A long patch leaves the link first, so that the link keeps the diagnostics.
+	if cut && strings.TrimSpace(dr.Patch) != "" {
+		short := dr
+		short.Patch = ""
+		sb := Redact(Body(short, d), names...)
+		if i := strings.Index(sb, "### Diagnostics"); i >= 0 {
+			sb = sb[:i] + patchOut + sb[i:]
+		}
+		u, _ = NewIssueURL(repo, title, sb)
+	}
 	return Issue{Repo: repo, Title: title, Body: body, URL: u, Cut: cut}
 }
 

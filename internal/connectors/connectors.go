@@ -389,6 +389,24 @@ func (s *Service) Delete(ctx context.Context, actor audit.Actor, spaceID, id uui
 	})
 }
 
+// DeleteAccount removes one account of a connector with its grants.
+func (s *Service) DeleteAccount(ctx context.Context, actor audit.Actor, spaceID, id uuid.UUID) error {
+	return s.e.WithTx(ctx, func(ctx context.Context) error {
+		tx := drel.MustFromContext(ctx)
+		if _, err := tx.Exec(ctx, "DELETE FROM zone_grants WHERE kind = 'connector_account' AND target_id = $1", id); err != nil {
+			return err
+		}
+		n, err := tx.Exec(ctx, "DELETE FROM connector_accounts WHERE id = $1 AND space_id = $2", id, spaceID)
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return ErrNotFound
+		}
+		return s.audit.Record(ctx, actor, &spaceID, "connector.account_delete", "connector_account:"+id.String(), nil)
+	})
+}
+
 // SetTool changes the class of a tool or turns it off (§12.1). It applies to the next run.
 func (s *Service) SetTool(ctx context.Context, actor audit.Actor, spaceID, id uuid.UUID, tool string, set ToolSetting) error {
 	if set.Class != "" && !slices.Contains(envelopes.AllClasses, set.Class) {

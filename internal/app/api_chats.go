@@ -256,7 +256,7 @@ func (a *App) registerChats(api huma.API) {
 		SpacePath
 		Card string `path:"card"`
 		Body struct {
-			Action string `json:"action" enum:"allow,always,deny,answer,continue,stop,add_budget,done,not_done,dismiss,accept,retry,pass,fail,create,decline,skip,apply,opened"`
+			Action string `json:"action" enum:"allow,always,deny,answer,continue,stop,add_budget,done,not_done,dismiss,accept,retry,pass,fail,create,decline,skip,apply,opened,undo"`
 			Value  string `json:"value,omitempty" maxLength:"20000"`
 		}
 	}) (*struct{ Body agent.MessageView }, error) {
@@ -265,9 +265,28 @@ func (a *App) registerChats(api huma.API) {
 			return nil, err
 		}
 		// Cards that change settings, skills, bots or budgets are for owners (§16).
-		if role != spaces.RoleOwner {
-			if msg, err := a.Chats.FindCard(ctx, in.Space, in.Card); err == nil && ownerCard(msg.Card.Kind) {
+		if msg, err := a.Chats.FindCard(ctx, in.Space, in.Card); err == nil {
+			if role != spaces.RoleOwner && ownerCard(msg.Card.Kind) {
 				return nil, huma.Error403Forbidden("Only an owner of this space can answer this card.")
+			}
+			// A secret card is saved with its own route, which takes the secret (secret-card).
+			if msg.Card.Kind == "secret" && in.Body.Action != "decline" {
+				return nil, huma.Error422UnprocessableEntity("Save a secret card with its Save button.")
+			}
+			// A fettle_change card names who can allow it and undo it (settings-from-chat). The
+			// person allows the exact change, so the card takes no edited draft.
+			if msg.Card.Data["allow"] != "" && in.Body.Value != "" && (in.Body.Action == "allow" || in.Body.Action == "always") {
+				return nil, huma.Error422UnprocessableEntity("This card takes no changes. Deny it and ask the bot again.")
+			}
+			switch msg.Card.Data["allow"] {
+			case "owner":
+				if role != spaces.RoleOwner {
+					return nil, huma.Error403Forbidden("An owner of this space must allow this.")
+				}
+			case "admin":
+				if !p.IsAdmin {
+					return nil, huma.Error403Forbidden("An instance admin must allow this.")
+				}
 			}
 		}
 		m, err := a.Agent.AnswerCard(ctx, actorOf(p), in.Space, in.Card, in.Body.Action, in.Body.Value)
@@ -281,5 +300,5 @@ func (a *App) registerChats(api huma.API) {
 // ownerCard reports whether a card kind changes what only owners change (§16): a change
 // of zones, grants or modes, a skill patch, new bots, or more budget.
 func ownerCard(kind string) bool {
-	return kind == "change" || kind == "patch" || kind == "proposal" || kind == "budget"
+	return kind == "change" || kind == "patch" || kind == "proposal" || kind == "budget" || kind == "secret"
 }

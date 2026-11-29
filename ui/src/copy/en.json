@@ -125,7 +125,14 @@
       "connect": "Connect",
       "patch": "Skill patch",
       "teach": "Skill review",
-      "issue": "Issue draft"
+      "issue": "Issue draft",
+      "secret": "Secret"
+    },
+    "secret": {
+      "save": "Save",
+      "decline": "Decline",
+      "signIn": "Sign in",
+      "ownerMust": "An owner of this space must save this."
     },
     "patch": {
       "diff": "Changes to the skill",
@@ -144,7 +151,11 @@
       "deny": "Deny",
       "hardAsk": "This action always needs your approval.",
       "edit": "Edit",
-      "allowEdited": "Allow with my changes"
+      "allowEdited": "Allow with my changes",
+      "undo": "Undo",
+      "undone": "Undone",
+      "ownerMust": "An owner of this space must allow this.",
+      "adminMust": "An instance admin must allow this."
     },
     "budget": {
       "add": "Add {usd} and continue",
@@ -208,6 +219,7 @@
       "review": "Review"
     },
     "issue": {
+      "patch": "Proposed patch (not tested)",
       "intro": "Read the draft. Private details are removed. Nothing goes to GitHub until you submit it on {repo}.",
       "open": "Open on GitHub",
       "dismiss": "Dismiss",
@@ -244,6 +256,12 @@
     "stopFailed": "Fettle cannot stop the run",
     "rerun": "Run again",
     "rerunFailed": "Fettle did not run it again",
+    "findCause": "Find the cause",
+    "findCauseHint": "Ask the bot to read this run and find why it failed",
+    "findCauseFailed": "Fettle did not start the check",
+    "checkModels": "Check the models",
+    "checkDiagnostics": "Diagnostics",
+    "noModelTurn": "The model did not answer. The bot cannot check this itself.",
     "activity": {
       "elapsed": "{seconds} s",
       "open": "{label}. Open the timeline"
@@ -1053,7 +1071,9 @@
       "clear": "Clear",
       "cleared": "The password is cleared.",
       "issueRepo": "Repository for problem reports",
-      "issueRepoHint": "The GitHub repository, as owner/name, that Report a problem and bot issue drafts open. Use it to send reports to a fork."
+      "issueRepoHint": "The GitHub repository, as owner/name, that Report a problem and bot issue drafts open. Use it to send reports to a fork.",
+      "sourceRepo": "Repository of the source",
+      "sourceRepoHint": "The GitHub repository, as owner/name, of the source code that bots read to find the cause of a problem. A fork reads its own source."
     }
   },
   "approvals": {
@@ -1324,6 +1344,8 @@
     "give": "Give {bot} this skill",
     "versions": "Versions",
     "current": "current",
+    "makeCurrent": "Make current",
+    "madeCurrent": "Version {version} is current again, as a new version.",
     "evals": "has evals",
     "delete": "Delete skill",
     "confirmDelete": "Delete all versions",

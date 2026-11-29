@@ -15,6 +15,7 @@
 - The systemd service writes to the journal. Read it with `journalctl -u fettle`.
 - `FETTLE_LOG_LEVEL` sets the level. The default is `info`.
 - Fettle removes known secret values from log lines.
+- The server keeps its last 2,000 log records in memory. An instance admin can ask a bot to read them with `fettle_get`.
 
 ## Doctor
 
@@ -29,6 +30,10 @@ In server mode, run it with the same variables as the server.
 Instance admins can also run the checks through `GET /api/v1/admin/diagnostics`, or with **Run checks** on the admin page.
 
 ![The diagnostics on the admin page. 13 of 13 checks pass.](images/admin-diagnostics.png)
+
+## Version
+
+`fettle version` prints the version and the Git commit of the build.
 
 ## Upgrades
 

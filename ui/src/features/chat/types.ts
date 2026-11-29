@@ -34,7 +34,8 @@ export type CardKind =
   | "connect"
   | "patch"
   | "teach"
-  | "issue";
+  | "issue"
+  | "secret";
 export type CardStatus = "pending" | "allowed" | "denied" | "answered" | "expired";
 
 export interface Card {
@@ -71,6 +72,8 @@ export interface RunLine {
   verified: boolean | null;
   /** The current step of a live run, as one short label. */
   activity?: Activity;
+  /** A failed run whose bot can find the cause: a model turn of it worked. */
+  find_cause?: boolean;
 }
 
 export interface Activity {

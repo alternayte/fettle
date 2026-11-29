@@ -1,7 +1,5 @@
 # Settings from chat
 
-Status: planned. No release has this yet. Remove this line when the build has it.
-
 ## What it does
 A person asks a bot to change Fettle in the chat, for example "Use the cheaper model for checks", "Let Research reach example.com" or "Give Inbox a budget of 5 dollars a day".
 The bot finds the right change and asks with a card. The card shows each field with its value now and its new value.
@@ -19,11 +17,11 @@ A bot changes Fettle only through this path. It gets no file, no shell and no AP
 - Prepare runs before the card. It checks `args` against the schema and against the state now, changes names to IDs, and returns the rows of the card: the field, the value now and the new value. Wrong `args` give a tool error with the reason and no card. A change that changes nothing gives "It is already so." and no card — a person never sees a card that cannot work.
 - The card is an approval card of the run, and the run waits for it. Its data names the kind and who can allow it. The UI shows the rows as "field: now → new", and long text (instructions) as a diff. A person cannot edit the values on the card — the bot proposes the exact change, and the person allows or denies exactly that.
 - Only a person who can make the same change in Settings can allow the card: an owner of the space, or an instance admin for an instance setting. Another member sees the card with "An owner must allow this" — a card must not give a member more rights than the Settings page.
-- `fettle_change` works only in a run that a person started. A run from a routine, a webhook or a handoff of such a run gets a refusal — no person is there who asked for the change.
+- `fettle_change` works only in a run that a person started. A run from a routine, a webhook or a handoff of such a run gets a refusal — no person is there who asked for the change. Such a run does not get the tool at all, because its work has no `admin` capability.
 - A bot can change its own things: its instructions, its job text, its routines, the bots of its skills, and its own role targets. Only the primary bot can change the things of the space and of other bots — one bot is the contact for administration, and a specialist bot that reads the web all day cannot ask to change the space.
 - A guarded kind is a kind that gives bots more reach or fewer checks. The table marks them. A guarded kind is refused after the run read outside content (§11.3). Its card has the line "This change gives bots more reach." — text from a web page or an email must not be able to ask for more reach, and a person must not allow it by habit.
 - Apply runs after Allow, in the tool call, with an intent event before it and a result event after it (§7.3). It checks again that the values that the card showed as "now" are still the values, and that the person who allowed has the right. When a value changed, nothing is applied, and the result says "This changed after the card. Ask again." — the person allowed one exact change.
-- Apply calls the same service function as the API route of the change — the checks of the route (limits, the policy pack of an organization, types) hold for a bot.
+- Apply calls the API route of the change in process, as the person who allowed the card — the checks of the route (rights, limits, the policy pack of an organization, types) hold for a bot. The kinds that have a hard-ask card of their own on the Settings page (`zone.create`, `grant.add`, `provider.enable_host`, `approval.mode`, `bot.primary`) use the applier of that card, because the `fettle_change` card is already the hard ask.
 - The audit entry of a change names the bot as the actor, with the card and the person who allowed it — the audit log shows who asked and who decided.
 - Undo: apply keeps on the card the `args` that put the old values back. **Undo** on an allowed card applies them when the values are still the values that the change set, with the same rights as Allow. Each kind in the table says if it has Undo. A card of a kind without Undo has the line "This cannot be undone." before Allow.
 - A change of a model provider, or of the owner role targets, that the bot of the run uses now: apply first runs the provider test with the new target. When the test fails, nothing changes, and the result has the reason — a bot must not cut off its own model.
@@ -79,7 +77,7 @@ A bot changes Fettle only through this path. It gets no file, no shell and no AP
 - When the setting changes between the card and Allow, Allow applies nothing, and the tool result says so.
 - A change of the owner role to a target whose test fails changes nothing, and the result has the reason of the test.
 - Each kind in the table has a test that applies it through `fettle_change` and compares the state with the same change through its API route.
-- No `args` schema has a field named `key`, `value`, `password`, `token` or `secret`. One test walks the registry.
+- No `args` schema has a field whose name holds `password`, `token`, `secret`, `api_key` or `credential`, and `setting.set` refuses a secret setting. One test walks the registry. (`setting.set` has the fields `key` and `value` for the name and the value of a setting.)
 - A crash between the intent and the result of an apply leaves an uncertain step, and the change is not applied again (SI-10).
 
 ## Build notes

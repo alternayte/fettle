@@ -10,6 +10,7 @@ import {
   useDraftSkill,
   useImportSkill,
   useSaveSkill,
+  useRestoreSkillVersion,
   useSession,
   useSetSetting,
   useSettings,
@@ -338,11 +339,14 @@ function VersionRow({
   current,
   open,
   onToggle,
+  onRestore,
 }: {
   v: SchemaSkillVersionView;
   current: boolean;
   open: boolean;
   onToggle: () => void;
+  /** onRestore makes this version current again; it is unset for a current version or a member. */
+  onRestore?: () => void;
 }) {
   return (
     <li className="py-2">
@@ -365,6 +369,13 @@ function VersionRow({
           {v.skill_md}
         </pre>
       )}
+      {open && onRestore && (
+        <div className="mt-2 ml-[4.25rem]">
+          <Btn size="sm" kind="quiet" onClick={onRestore} data-testid="skill-make-current">
+            {t("skills.makeCurrent")}
+          </Btn>
+        </div>
+      )}
     </li>
   );
 }
@@ -380,6 +391,7 @@ export function SkillPage() {
   const [editing, setEditing] = useState(false);
   const [openV, setOpenV] = useState<number | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const restore = useRestoreSkillVersion();
   if (q.isPending)
     return (
       <Page title={t("skills.title")}>
@@ -490,6 +502,18 @@ export function SkillPage() {
               current={v.version === sk.current_version}
               open={openV === v.version}
               onToggle={() => setOpenV((o) => (o === v.version ? null : v.version))}
+              onRestore={
+                isOwner && v.version !== sk.current_version && sk.source !== "skael"
+                  ? () =>
+                      restore.mutate(
+                        { skill: sk.id, version: v.version },
+                        {
+                          onSuccess: () => toast.success(t("skills.madeCurrent", { version: v.version })),
+                          onError: (err) => toast.error(errorText(err)),
+                        },
+                      )
+                  : undefined
+              }
             />
           ))}
         </ol>

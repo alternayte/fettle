@@ -37,6 +37,18 @@ description: Write the weekly report from the work and the notes of the week.
 - Import a zip of a skill folder.
 - Select **Save as skill** on a finished run. The owner role of the bot writes a draft from the steps of the run. Read and change the draft, then save it. When the run did the work of a skill in the library, the draft is a change of that skill, and Fettle shows the diff.
 - Teach the bot on its screen. See [Teach a skill](#teach-a-skill).
+- Ask a bot in its chat, for example "Save how you did this as a skill" or "Next time, check the totals first". The bot calls `propose_skill`, and a skill card shows the text of a new skill, or the diff of a new version. An owner selects **Apply** or **Decline**. With **Apply**, a new skill can go to the bot that proposed it.
+
+A skill from a chat has these rules:
+
+- The card is in every approval mode and has no **Always allow** button. A bot proposes a skill only in work that a person started.
+- Each bot can propose a new skill and a change of its own skills. Only the primary bot can propose a change of a skill that it does not have. Skael manages the skills that it syncs, so a bot cannot change them.
+- `SKILL.md` has at most 16 KB, and the skill has at most 5 more files, text only, at most 64 KB in all.
+- When the skill has `evals.json`, Fettle runs the evals of the old and the new version before the card. A proposal that makes a case fail, or the mean score drop, gets no card.
+- **Apply** saves nothing when the skill got a newer version after the card. **Decline** records a steering signal.
+- A skill never changes instructions, approval rules, zones or grants.
+
+**Make current** on an older version of a skill saves a new version with the files of that version. The history keeps all versions.
 
 **Export zip** writes the current version of a skill as a zip.
 

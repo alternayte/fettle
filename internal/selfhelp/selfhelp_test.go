@@ -113,3 +113,29 @@ func TestEmbeddedDocsAnswerHowToAddAModelKey(t *testing.T) {
 		t.Fatalf("the first hit is not a user page about OpenRouter: %+v", hits)
 	}
 }
+
+func TestIssueBodyHasCauseAndPatchAndALongPatchLeavesTheLink(t *testing.T) {
+	d := Diagnostics{Version: "1.0.0", OS: "linux", Arch: "amd64", Mode: "local"}
+	dr := Draft{Title: "Routine fails", What: "It fails.", Cause: "internal/routines/routines.go:41 reads the wrong zone.",
+		Patch: "--- a/x.go\n+++ b/x.go\n@@ -1 +1 @@\n-old /home/ana/x\n+new\n"}
+	is := Prepare("acme/fettle", dr, d, "ana")
+	for _, want := range []string{"### Cause", "routines.go:41", "### Proposed patch", PatchNote, "```diff"} {
+		if !strings.Contains(is.Body, want) {
+			t.Fatalf("the body has no %q:\n%s", want, is.Body)
+		}
+	}
+	if strings.Contains(is.Body, "/home/ana") {
+		t.Fatal("the patch keeps a home path")
+	}
+	long := dr
+	long.Patch = strings.Repeat("+a line of a long patch that goes on\n", 520)
+	is = Prepare("acme/fettle", long, d)
+	if !is.Cut || len(is.URL) > MaxURL || !strings.Contains(is.Body, "a line of a long patch") {
+		t.Fatalf("cut %v, url %d", is.Cut, len(is.URL))
+	}
+	u, _ := url.Parse(is.URL)
+	body := u.Query().Get("body")
+	if strings.Contains(body, "a line of a long patch") || !strings.Contains(body, "### Diagnostics") || !strings.Contains(body, "The patch is in the full text") {
+		t.Fatalf("the link body: %.400s", body)
+	}
+}

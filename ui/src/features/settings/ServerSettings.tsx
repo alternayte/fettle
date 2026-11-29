@@ -178,6 +178,7 @@ export function ServerSettings() {
   const password = by["computers.proxy_password"];
   const host = by["computers.use_host_settings"];
   const issueRepo = by["fettle.issue_repo"];
+  const sourceRepo = by["fettle.source_repo"];
   return (
     <div className="max-w-[var(--measure)] space-y-6">
       <p className="text-sm text-ink-soft">{t("computers.server.intro")}</p>
@@ -216,6 +217,14 @@ export function ServerSettings() {
           s={issueRepo}
           label={t("computers.server.issueRepo")}
           hint={t("computers.server.issueRepoHint")}
+        />
+      )}
+      {sourceRepo && (
+        <TextSetting
+          key={`${sourceRepo.key}-${String(sourceRepo.value)}`}
+          s={sourceRepo}
+          label={t("computers.server.sourceRepo")}
+          hint={t("computers.server.sourceRepoHint")}
         />
       )}
     </div>

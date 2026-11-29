@@ -862,6 +862,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/spaces/{space}/cards/{card}/secret": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Save the secret of a secret card. The value goes to the vault; the run gets only the name of what was saved. */
+    post: operations["save-secret-card"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/spaces/{space}/chats": {
     parameters: {
       query?: never;
@@ -1604,6 +1621,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/spaces/{space}/runs/{run}/find-cause": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Start work for the bot of a failed run: find the cause of the failure. The work has the rights of the caller. */
+    post: operations["find-cause"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/spaces/{space}/runs/{run}/rerun": {
     parameters: {
       query?: never;
@@ -1804,6 +1838,23 @@ export interface paths {
     get: operations["export-skill"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/spaces/{space}/skills/{skill}/versions/{version}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Make an older version of a skill current: save a new version with its files */
+    post: operations["restore-skill-version"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2315,7 +2366,8 @@ export interface components {
         | "decline"
         | "skip"
         | "apply"
-        | "opened";
+        | "opened"
+        | "undo";
       value?: string;
     };
     "Assign-skillRequest": {
@@ -2717,6 +2769,9 @@ export interface components {
       /** Format: int64 */
       size: number;
       type: string;
+    };
+    "Find-causeResponse": {
+      run_id: string;
     };
     "Get-skillResponse": {
       skill: components["schemas"]["SkillView"];
@@ -3229,6 +3284,7 @@ export interface components {
       /** Format: int64 */
       duration_ms: number;
       envelope_id: string;
+      find_cause?: boolean;
       /** Format: int64 */
       helpers: number;
       label: string;
@@ -3261,6 +3317,12 @@ export interface components {
     };
     RunsOutBody: {
       runs: components["schemas"]["RoutineRunView"][] | null;
+    };
+    "Save-secret-cardRequest": {
+      /** @description Write only. One value for each field that the card names. */
+      values: {
+        [key: string]: string;
+      };
     };
     "Save-skill-mdRequest": {
       skill_md: string;
@@ -5688,6 +5750,43 @@ export interface operations {
       };
     };
   };
+  "save-secret-card": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Space ID */
+        space: string;
+        card: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Save-secret-cardRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MessageView"];
+        };
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
   "list-chats": {
     parameters: {
       query?: never;
@@ -7628,6 +7727,39 @@ export interface operations {
       };
     };
   };
+  "find-cause": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Space ID */
+        space: string;
+        run: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Find-causeResponse"];
+        };
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
   "rerun-run": {
     parameters: {
       query?: never;
@@ -8090,6 +8222,38 @@ export interface operations {
         content: {
           "application/json": string;
         };
+      };
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ErrorModel"];
+        };
+      };
+    };
+  };
+  "restore-skill-version": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Space ID */
+        space: string;
+        skill: string;
+        version: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       default: {

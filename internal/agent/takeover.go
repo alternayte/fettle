@@ -177,3 +177,42 @@ func (x *exec) askUser(ctx context.Context, st *state, call models.ToolCall) err
 	}
 	return x.postCard(ctx, chats.Card{Kind: "question", Title: truncate(strings.TrimSpace(in.Question), 300), Options: opts, Data: map[string]string{"call_id": call.ID}}, runs.StatusWaiting)
 }
+
+// requestSecret posts a secret card and waits: the person types the secret into the card,
+// and the value goes to the vault, never to this run (secret-card). The answer that wakes
+// the run names only what was saved.
+func (x *exec) requestSecret(ctx context.Context, st *state, call models.ToolCall) error {
+	fail := func(msg string) error {
+		_, err := x.append(ctx, nil, runs.New{Type: runs.EvToolCall, Data: evTool{CallID: call.ID, Tool: call.Name, Class: envelopes.ClassAdmin, Error: msg}})
+		return err
+	}
+	if cardID, ok := st.takeoverCard[call.ID]; ok {
+		ans := st.takeoverDone[cardID]
+		if ans == nil {
+			return x.wait(ctx, "card")
+		}
+		text := ans.Value
+		if ans.Action == "decline" {
+			text = "The person declined. Do not ask for it again in this work."
+		}
+		_, err := x.append(ctx, nil, runs.New{Type: runs.EvToolCall, Data: evTool{CallID: call.ID, Tool: call.Name, Class: envelopes.ClassAdmin, Result: text, Origin: OriginTool}})
+		return err
+	}
+	if !x.allowed(envelopes.ClassAdmin) {
+		return fail("This work may not ask for secrets.")
+	}
+	if x.a.PrepareSecret == nil {
+		return fail("This server cannot ask for secrets.")
+	}
+	env := &ToolEnv{SpaceID: x.run.SpaceID, BotID: x.run.BotID, RunID: x.run.ID(), ChatID: x.env.ChatID, EnvelopeID: x.env.ID(), CallID: call.ID, Origin: x.env.Origin, ReadData: st.readData, Checked: map[string]string{}}
+	card, err := x.a.PrepareSecret(ctx, env, call.Args)
+	if err != nil {
+		return fail(x.a.Vault.Redactor.String(ctx, x.run.SpaceID, err.Error()))
+	}
+	card.Kind, card.HardAsk = "secret", true
+	if card.Data == nil {
+		card.Data = map[string]string{}
+	}
+	card.Data["call_id"] = call.ID
+	return x.postCard(ctx, card, runs.StatusWaiting)
+}

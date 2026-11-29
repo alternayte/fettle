@@ -1,7 +1,5 @@
 # See inside Fettle
 
-Status: planned. No release has this yet. Remove this line when the build has it.
-
 ## What it does
 A bot can read what a person can read in the Fettle UI: the settings, the models, the connectors, the zones, the bots, the routines, the rules, the usage, the runs with their steps, and the log of the server.
 A bot can run the tests that the Settings pages have: the model provider test, the connector test, the computer test, the network check and the web search test.

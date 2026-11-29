@@ -206,6 +206,16 @@ func (a *Agent) AnswerCard(ctx context.Context, user audit.Actor, spaceID uuid.U
 		return nil, err
 	}
 	card := *msg.Card
+	// Undo puts back the values of an allowed fettle_change card (settings-from-chat).
+	if action == "undo" {
+		if card.Kind != "approval" || card.Status != "allowed" || card.Data["undo"] == "" || card.Data["undone"] == "true" {
+			return nil, fmt.Errorf("%w: this card has nothing to undo", ErrBadAction)
+		}
+		if a.UndoChange == nil {
+			return nil, errors.New("this server cannot undo changes")
+		}
+		return a.UndoChange(ctx, user, spaceID, msg)
+	}
 	if card.Status != "pending" {
 		return nil, chats.ErrCardAnswered
 	}
@@ -224,6 +234,7 @@ func (a *Agent) AnswerCard(ctx context.Context, user audit.Actor, spaceID uuid.U
 		"connect":      {"done", "skip"},
 		"patch":        {"apply", "decline"},
 		"issue":        {"opened", "dismiss"},
+		"secret":       {"answer", "decline"},
 	}[card.Kind]
 	ok := false
 	for _, v := range valid {

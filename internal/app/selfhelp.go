@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os/user"
 	"runtime"
+	"runtime/debug"
 	"sort"
 	"strings"
 	"sync"
@@ -166,6 +167,7 @@ type FailedRun struct {
 // Status is the result of fettle_status.
 type Status struct {
 	Version      string   `json:"version"`
+	Commit       string   `json:"commit,omitempty"`
 	OS           string   `json:"os"`
 	Arch         string   `json:"arch"`
 	Mode         string   `json:"mode"`
@@ -253,7 +255,7 @@ func (a *App) botSetup(ctx context.Context, spaceID, botID uuid.UUID) (BotSetup,
 // status builds the result of fettle_status. Only an instance admin gets the doctor
 // checks, which cover the whole instance.
 func (a *App) status(ctx context.Context, spaceID, botID uuid.UUID, admin bool) (Status, error) {
-	st := Status{Version: a.Cfg.Version, OS: runtime.GOOS, Arch: runtime.GOARCH, Mode: a.modeName()}
+	st := Status{Version: a.Cfg.Version, Commit: a.Cfg.Commit, OS: runtime.GOOS, Arch: runtime.GOARCH, Mode: a.modeName()}
 	bs, err := a.botSetup(ctx, spaceID, botID)
 	if err != nil {
 		return st, err
@@ -314,7 +316,7 @@ func (a *App) redactFor(ctx context.Context, spaceID uuid.UUID, s string) string
 
 // prepareIssue redacts a draft with the vault values of the space and the issue redactor.
 func (a *App) prepareIssue(ctx context.Context, spaceID uuid.UUID, dr selfhelp.Draft, d selfhelp.Diagnostics, u *auth.User) selfhelp.Issue {
-	for _, p := range []*string{&dr.Title, &dr.What, &dr.Expected, &dr.Steps} {
+	for _, p := range []*string{&dr.Title, &dr.What, &dr.Expected, &dr.Steps, &dr.Cause, &dr.Patch} {
 		*p = a.redactFor(ctx, spaceID, *p)
 	}
 	for i, c := range d.FailedChecks {
@@ -391,7 +393,7 @@ func (a *App) registerSelfHelp() {
 		Description: "Draft a GitHub issue about a bug in Fettle. A card in the chat shows the draft with diagnostics, without private details. The person reads it and opens it on GitHub. Nothing goes to GitHub before the person submits it there. The run does not wait.",
 		Class:       envelopes.ClassRead,
 		NoSubagent:  true,
-		Schema:      json.RawMessage(`{"type":"object","properties":{"title":{"type":"string","minLength":5,"maxLength":200},"what":{"type":"string","maxLength":4000,"description":"What happened, with the error text."},"expected":{"type":"string","maxLength":2000},"steps":{"type":"string","maxLength":4000,"description":"The steps that cause the problem."}},"required":["title","what"],"additionalProperties":false}`),
+		Schema:      json.RawMessage(`{"type":"object","properties":{"title":{"type":"string","minLength":5,"maxLength":200},"what":{"type":"string","maxLength":4000,"description":"What happened, with the error text."},"expected":{"type":"string","maxLength":2000},"steps":{"type":"string","maxLength":4000,"description":"The steps that cause the problem."},"cause":{"type":"string","maxLength":4000,"description":"The cause that you found in the source of fettle_source, with file paths and line numbers."},"patch":{"type":"string","maxLength":20000,"description":"A unified diff from git diff in the copy of the source."}},"required":["title","what"],"additionalProperties":false}`),
 		Run: func(ctx context.Context, env *agent.ToolEnv, args json.RawMessage) (agent.ToolOutput, error) {
 			var in selfhelp.Draft
 			if err := json.Unmarshal(args, &in); err != nil {
@@ -409,6 +411,9 @@ func (a *App) registerSelfHelp() {
 				chatID = &id
 			}
 			data := map[string]string{"url": is.URL, "repo": is.Repo}
+			if p := strings.TrimSpace(in.Patch); p != "" {
+				data["patch"] = selfhelp.Redact(a.redactFor(ctx, env.SpaceID, p), hideNames(u)...)
+			}
 			if is.Cut {
 				data["cut"] = "true"
 			}
@@ -460,4 +465,20 @@ func (a *App) registerIssueDraft(api huma.API) {
 		out.Body = IssueDraftView{Repo: is.Repo, Diagnostics: d, Markdown: strings.TrimSpace(is.Body), MaxURL: selfhelp.MaxURL}
 		return out, nil
 	})
+}
+
+// BuildCommit returns the commit of this build: the value that the build sets with
+// -X main.commit, else the VCS revision that go build records.
+func BuildCommit(ldflag string) string {
+	if ldflag != "" {
+		return ldflag
+	}
+	if bi, ok := debug.ReadBuildInfo(); ok {
+		for _, s := range bi.Settings {
+			if s.Key == "vcs.revision" {
+				return s.Value
+			}
+		}
+	}
+	return ""
 }

@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"sync"
 
@@ -48,6 +49,14 @@ type Agent struct {
 	OrgBudget func(ctx context.Context, spaceID uuid.UUID, userID string, estimate float64) (scope string, left float64)
 	// ApplyPatch makes a new skill version from an applied patch card (§14.3).
 	ApplyPatch func(ctx context.Context, user audit.Actor, spaceID uuid.UUID, card chats.Card) error
+	// ProposeSkill checks a propose_skill call, posts its patch card and returns the tool
+	// result. The run does not wait for the card (bot-written-skills).
+	ProposeSkill func(ctx context.Context, env *ToolEnv, args json.RawMessage) (string, error)
+	// PrepareSecret checks a request_secret call and returns its secret card (secret-card).
+	PrepareSecret func(ctx context.Context, env *ToolEnv, args json.RawMessage) (chats.Card, error)
+	// UndoChange puts back the old values of an allowed fettle_change card and returns the
+	// card message after the undo.
+	UndoChange func(ctx context.Context, user audit.Actor, spaceID uuid.UUID, msg *chats.Message) (*chats.Message, error)
 	// TeachAnswer records the answer to a question of a teach session, in the transaction
 	// of the answer (§13.3).
 	TeachAnswer func(ctx context.Context, user audit.Actor, spaceID uuid.UUID, card chats.Card) error

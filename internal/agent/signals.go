@@ -120,3 +120,47 @@ func draftChanged(card chats.Card, value string) bool {
 	}
 	return false
 }
+
+// ErrNoCause means "Find the cause" cannot run for a run: it did not fail, or no model turn
+// of it worked, so a bot cannot read its own failure with the same model.
+var ErrNoCause = errors.New("this run cannot be checked by its bot")
+
+// FindCause starts work for the bot of a failed run: find the cause of the failure. The
+// person who selects the action is the requester, so the work has the person's rights.
+func (a *Agent) FindCause(ctx context.Context, user audit.Actor, spaceID, runID uuid.UUID) (*runs.Run, error) {
+	r, err := a.Runs.Get(ctx, spaceID, runID)
+	if err != nil {
+		return nil, err
+	}
+	if r.Kind != "owner" || r.Status != runs.StatusFailed {
+		return nil, fmt.Errorf("%w: only a failed run has Find the cause", ErrNoCause)
+	}
+	if !a.modelWorked(ctx, r.ID()) {
+		return nil, fmt.Errorf("%w: no model turn of the run worked; check Settings, Models and Diagnostics", ErrNoCause)
+	}
+	old, err := a.Envelopes.Get(ctx, spaceID, r.EnvelopeID)
+	if err != nil {
+		return nil, err
+	}
+	owner := r.BotID
+	goal := "Find the cause of the failure of the run " + runID.String() + ". Read the run with fettle_get (what run, id " + runID.String() +
+		"), test the part that failed with fettle_test when a test helps, and then tell me the cause and the fix."
+	env := &envelopes.Envelope{SpaceID: spaceID, Kind: "message", Origin: "user", Requester: envelopes.Requester{Type: "user", ID: user.ID},
+		OwnerBotID: &owner, ChatID: old.ChatID, Goal: goal, ContextRefs: []envelopes.ContextRef{{Type: "run", Ref: runID.String()}},
+		Capabilities: UserCapabilities}
+	nr, err := a.Submit(ctx, env)
+	if err != nil {
+		return nil, err
+	}
+	if err := a.Audit.Record(ctx, user, &spaceID, "run.find_cause", "run:"+runID.String(), map[string]string{"new_run": nr.ID().String()}); err != nil {
+		return nil, err
+	}
+	return nr, nil
+}
+
+// modelWorked reports whether at least one model turn of a run worked.
+func (a *Agent) modelWorked(ctx context.Context, runID uuid.UUID) bool {
+	var n int
+	_ = a.E.QueryRow(ctx, "SELECT COUNT(*) FROM run_events WHERE run_id = $1 AND type = 'model_turn'", runID).Scan(&n)
+	return n > 0
+}

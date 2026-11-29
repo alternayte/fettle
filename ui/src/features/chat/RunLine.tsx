@@ -1,5 +1,18 @@
 import { useEffect, useState } from "react";
-import { CircleCheck, CircleDashed, CircleSlash, CircleX, Hourglass, ShieldAlert, ChevronRight } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import {
+  CircleCheck,
+  CircleDashed,
+  CircleSlash,
+  CircleX,
+  Hourglass,
+  ShieldAlert,
+  ChevronRight,
+  Search,
+} from "lucide-react";
+import { toast } from "sonner";
+import { errorText } from "@/api/client";
+import { useFindCause } from "@/api/hooks";
 import { t, tn } from "@/lib/copy";
 import { formatDuration, formatUSD } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -102,7 +115,49 @@ export function RunLine({ run, onOpen, active }: { run: RunLineT; onOpen: (runId
         />
       </button>
       {activity && <ActivityLine activity={activity} onOpen={() => onOpen(run.run_id)} />}
+      {run.state === "failed" && <FailedActions run={run} />}
     </>
+  );
+}
+
+const linkCls = "text-ink-soft underline underline-offset-2 hover:text-ink";
+
+/** FailedActions is under a failed run: "Find the cause" when the bot can read its own
+ * failure, else links to the pages that show a model failure. */
+function FailedActions({ run }: { run: RunLineT }) {
+  const find = useFindCause();
+  if (run.find_cause) {
+    return (
+      <button
+        type="button"
+        title={t("run.findCauseHint")}
+        disabled={find.isPending || find.isSuccess}
+        onClick={() =>
+          find.mutate(run.run_id, {
+            onError: (err) => toast.error(t("run.findCauseFailed"), { description: errorText(err) }),
+          })
+        }
+        data-testid="find-cause"
+        className="mt-1 flex items-center gap-1.5 px-2.5 text-xs font-[var(--weight-medium)] text-ink-soft hover:text-ink disabled:opacity-60"
+      >
+        <Search aria-hidden className="size-3.5" />
+        {t("run.findCause")}
+      </button>
+    );
+  }
+  return (
+    <p
+      className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 text-xs text-ink-faint"
+      data-testid="no-model-turn"
+    >
+      <span>{t("run.noModelTurn")}</span>
+      <Link to="/settings/models" className={linkCls}>
+        {t("run.checkModels")}
+      </Link>
+      <Link to="/admin" className={linkCls}>
+        {t("run.checkDiagnostics")}
+      </Link>
+    </p>
   );
 }
 

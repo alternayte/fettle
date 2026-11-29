@@ -4,7 +4,9 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"slices"
 	"strings"
+	"sync"
 
 	"github.com/alternayte/fettle/internal/vault"
 )
@@ -73,4 +75,60 @@ func NewLogger(level string, w io.Writer, r *vault.Redactor) *slog.Logger {
 		l = slog.LevelInfo
 	}
 	return slog.New(&redactHandler{next: slog.NewJSONHandler(w, &slog.HandlerOptions{Level: l}), r: r})
+}
+
+// logRingSize is the number of log records that the server keeps for fettle_get logs.
+const logRingSize = 2000
+
+// LogRing keeps the last log records in memory, after redaction. It is an io.Writer for the
+// JSON handler, which writes one record in each call.
+type LogRing struct {
+	mu   sync.Mutex
+	recs []string
+	next int
+	full bool
+}
+
+// NewLogRing returns an empty ring.
+func NewLogRing() *LogRing { return &LogRing{recs: make([]string, logRingSize)} }
+
+func (r *LogRing) Write(p []byte) (int, error) {
+	s := strings.TrimRight(string(p), "\n")
+	r.mu.Lock()
+	r.recs[r.next] = s
+	r.next = (r.next + 1) % len(r.recs)
+	if r.next == 0 {
+		r.full = true
+	}
+	r.mu.Unlock()
+	return len(p), nil
+}
+
+// Last returns up to n records, oldest first, that contain each word of match (case does
+// not matter).
+func (r *LogRing) Last(n int, match string) []string {
+	r.mu.Lock()
+	all := make([]string, 0, len(r.recs))
+	if r.full {
+		all = append(all, r.recs[r.next:]...)
+	}
+	all = append(all, r.recs[:r.next]...)
+	r.mu.Unlock()
+	words := strings.Fields(strings.ToLower(match))
+	var out []string
+	for i := len(all) - 1; i >= 0 && len(out) < n; i-- {
+		l := strings.ToLower(all[i])
+		ok := true
+		for _, w := range words {
+			if !strings.Contains(l, w) {
+				ok = false
+				break
+			}
+		}
+		if ok {
+			out = append(out, all[i])
+		}
+	}
+	slices.Reverse(out)
+	return out
 }

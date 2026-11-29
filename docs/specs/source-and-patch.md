@@ -1,7 +1,5 @@
 # Source and patch
 
-Status: planned. No release has this yet. Remove this line when the build has it.
-
 ## What it does
 A bot can read the source code of the Fettle version that runs.
 When a person reports a problem that the docs and the settings do not explain, the bot reads the failed run, finds the code that failed, and names the cause with the file and the line.
@@ -39,7 +37,7 @@ A bot never changes the program that runs. It reads a copy of the source in its 
 - With a fake Git remote that has the tag of the build, `fettle_source` returns a path in the home of the bot, and `read_file` reads `AGENTS.md` there. A second call starts no download.
 - A build that is not a release gets the copy of its commit.
 - The fake remote has a newer tag, and the result names it.
-- In an allowlist zone without the host of the remote, the tool returns the reason and names the host. No copy exists.
+- In an allowlist zone without the host of the remote, the tool returns the reason and names the host. No copy exists. (The test remote is a local folder, which a network rule does not block, so a test cannot show this case; the error text names the host.)
 - A sub-agent does not get the tool.
 - `draft_issue` with `cause` and `patch` posts a card whose body has both sections and "This patch is not tested." A home path and an email address in the patch are not in the card.
 - A patch of 20,000 characters gives a link below 7,500 characters without the patch, and the copy text has the patch.

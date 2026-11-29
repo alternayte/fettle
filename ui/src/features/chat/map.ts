@@ -33,6 +33,7 @@ export function toRunLine(r: SchemaRunLine): RunLine {
     activity: r.activity?.label
       ? { label: r.activity.label, tool: r.activity.tool, started_at: r.activity.started_at }
       : undefined,
+    find_cause: r.find_cause || undefined,
   };
 }
 

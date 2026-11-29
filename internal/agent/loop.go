@@ -678,6 +678,9 @@ func (x *exec) runTool(ctx context.Context, st *state, call models.ToolCall) err
 	if call.Name == "propose_bot" || call.Name == "propose_team" {
 		return x.propose(ctx, call)
 	}
+	if call.Name == "propose_skill" {
+		return x.proposeSkill(ctx, st, call)
+	}
 	if call.Name == "suggest_connectors" {
 		return x.suggestConnectors(ctx, call)
 	}
@@ -690,10 +693,13 @@ func (x *exec) runTool(ctx context.Context, st *state, call models.ToolCall) err
 	if call.Name == "ask_user" {
 		return x.askUser(ctx, st, call)
 	}
+	if call.Name == "request_secret" {
+		return x.requestSecret(ctx, st, call)
+	}
 	if call.Name == "request_takeover" {
 		return x.requestTakeover(ctx, st, call)
 	}
-	env := &ToolEnv{SpaceID: x.run.SpaceID, BotID: x.run.BotID, RunID: x.run.ID(), ChatID: x.env.ChatID, EnvelopeID: x.env.ID(), Actor: audit.Actor{Kind: "bot", ID: x.run.BotID.String()}, Origin: x.env.Origin, ReadData: st.readData, Seq: st.lastSeq + 1, Checked: map[string]string{}, Subagent: x.run.Kind == "subagent", Fork: x.forkRun()}
+	env := &ToolEnv{SpaceID: x.run.SpaceID, BotID: x.run.BotID, RunID: x.run.ID(), ChatID: x.env.ChatID, EnvelopeID: x.env.ID(), CallID: call.ID, Actor: audit.Actor{Kind: "bot", ID: x.run.BotID.String()}, Origin: x.env.Origin, ReadData: st.readData, Seq: st.lastSeq + 1, Checked: map[string]string{}, Subagent: x.run.Kind == "subagent", Fork: x.forkRun()}
 	// The computer comes first: a full host makes the run wait before any card, and
 	// ClassOf may need the computer to see what the call touches.
 	if tool.NeedsComputer && a.Computer != nil && !x.forkRun() {
@@ -765,7 +771,7 @@ func (x *exec) runTool(ctx context.Context, st *state, call models.ToolCall) err
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	res := evTool{CallID: call.ID, Tool: call.Name, Class: class, Result: truncate(out.Text, 64*1024), Origin: out.Origin, MS: time.Since(start).Milliseconds(), Images: out.Images}
+	res := evTool{CallID: call.ID, Tool: call.Name, Class: class, Result: truncate(out.Text, 64*1024), Origin: out.Origin, MS: time.Since(start).Milliseconds(), Images: out.Images, Untrusted: out.Untrusted}
 	if res.Origin == "" {
 		res.Origin = OriginTool
 	}
